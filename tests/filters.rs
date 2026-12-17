@@ -8,6 +8,7 @@ use std::thread;
 
 use menagerie::filters::{
     atomic::AtomicBloomFilter,
+    blocked::BlockedBloomFilter,
     bloom::BloomFilter,
     error::FilterError,
     filterbuilder::FilterBuilder,
@@ -206,6 +207,7 @@ macro_rules! common_tests {
 }
 
 common_tests!(classic, BloomFilter, []);
+common_tests!(blocked, BlockedBloomFilter, []);
 common_tests!(atomic, AtomicBloomFilter, []);
 
 /// Inserts, queries, combines and empties a filter through the traits.
@@ -223,6 +225,8 @@ fn the_filters_work_through_the_traits() {
     let builder = builder();
     let classic = || builder.build::<BloomFilter<u64>>(100).unwrap();
     use_traits(classic(), classic());
+    let blocked = || builder.build::<BlockedBloomFilter<u64>>(100).unwrap();
+    use_traits(blocked(), blocked());
 }
 
 #[test]

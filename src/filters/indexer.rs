@@ -2,6 +2,12 @@ use std::hash::{BuildHasher, Hash};
 
 use crate::filters::error::FilterError;
 
+const OVERHEAD: f64 = 1.10;
+const MAX_POSITIONS: u32 = 16;
+
+pub(crate) const BLOCK_BITS: usize = 512;
+pub(crate) const BLOCK_WORDS: usize = BLOCK_BITS / 64;
+
 #[inline(always)]
 fn reduce(x: u64, n: usize) -> usize {
     ((u128::from(x) * n as u128) >> 64) as usize
@@ -68,5 +74,70 @@ impl<S: BuildHasher> Indexer<S> {
             y = y.wrapping_add(i);
             pos
         })
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) struct BlockedIndexer<S> {
+    num_blocks: usize,
+    positions: u32,
+    hasher: S,
+}
+
+impl<S: BuildHasher> BlockedIndexer<S> {
+    pub fn with_rate(n: usize, p: f64, hasher: S) -> Result<Self, FilterError> {
+        let bits = optimal_bits(n, p)? * OVERHEAD;
+        let num_blocks = ((bits / BLOCK_BITS as f64).ceil() as usize).max(1);
+        let total_bits = num_blocks as f64 * BLOCK_BITS as f64;
+        let positions = (total_bits / n as f64 * std::f64::consts::LN_2)
+            .round()
+            .clamp(1.0, f64::from(MAX_POSITIONS)) as u32;
+        if num_blocks > usize::MAX / BLOCK_BITS {
+            return Err(FilterError::ExceedsMemoryBudget);
+        }
+
+        Ok(Self {
+            num_blocks,
+            positions,
+            hasher,
+        })
+    }
+
+    pub fn num_blocks(&self) -> usize {
+        self.num_blocks
+    }
+
+    pub fn num_bits(&self) -> usize {
+        self.num_blocks * BLOCK_BITS
+    }
+
+    pub fn k(&self) -> u32 {
+        self.positions
+    }
+
+    #[inline(always)]
+    pub fn hash_one<Q: Hash + ?Sized>(&self, key: &Q) -> u64 {
+        self.hasher.hash_one(key)
+    }
+
+    #[inline(always)]
+    pub fn bits_from_hash(&self, hash: u64) -> (usize, impl Iterator<Item = usize> + use<S>) {
+        let block = reduce(hash, self.num_blocks);
+        let mut x = second(hash);
+        let bits = (0..self.positions).map(move |_| {
+            x = x.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+            (x >> (64 - BLOCK_BITS.trailing_zeros())) as usize
+        });
+        (block, bits)
+    }
+
+    #[inline(always)]
+    pub fn probe_from_hash(&self, hash: u64) -> (usize, [u64; BLOCK_WORDS]) {
+        let (block, bits) = self.bits_from_hash(hash);
+        let mut mask = [0u64; BLOCK_WORDS];
+        for bit in bits {
+            mask[bit / 64] |= 1 << (bit % 64);
+        }
+        (block, mask)
     }
 }

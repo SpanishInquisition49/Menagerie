@@ -5,6 +5,8 @@ mod macros;
 
 /// Bloom filter that threads can share.
 pub mod atomic;
+/// Cache-friendly blocked Bloom filter.
+pub mod blocked;
 /// Classic Bloom filter.
 pub mod bloom;
 /// Errors of the filters.
