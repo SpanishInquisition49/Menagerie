@@ -576,3 +576,19 @@ fn contains_takes_borrowed_keys() {
     assert!(treap.contains("rust"));
     assert!(!treap.contains("go"));
 }
+
+#[test]
+fn the_treaps_work_through_the_traits() {
+    use menagerie::treap::traits::{Clear, Inspectable, Membership};
+
+    fn check<C: Membership<i32> + Inspectable + Clear>(mut keys: C) {
+        assert!(keys.contains(&1));
+        assert_eq!(keys.len(), 1);
+        keys.clear();
+        assert!(keys.is_empty());
+    }
+    let mut generic: Treap<i32, u32> = Treap::new();
+    generic.insert(1, 1).unwrap();
+    check(generic);
+    check(RandomTreap::new(1));
+}

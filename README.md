@@ -41,6 +41,9 @@ the order of the insertions.
 No operation recurses, deallocation included, so a `Treap` with
 caller-chosen priorities can be arbitrarily deep.
 
+The `Membership`, `Clear` and `Inspectable` traits of `treap::traits` expose
+these operations to generic code.
+
 Lookups take any borrowed form of the key, as in the standard collections: a
 treap of `String` can be searched with a `&str`.
 

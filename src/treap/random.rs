@@ -227,3 +227,9 @@ impl<T> IntoIterator for RandomTreap<T> {
         }
     }
 }
+
+impl_membership!([T: Ord] RandomTreap<T>);
+
+impl_clear!([T: Ord] RandomTreap<T>);
+
+impl_inspectable!([T: Ord] RandomTreap<T>);

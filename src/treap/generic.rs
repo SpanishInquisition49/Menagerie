@@ -229,3 +229,9 @@ impl<T, P, O> Drop for Treap<T, P, O> {
         drop(node::IntoIter::new(self.root.take()))
     }
 }
+
+impl_membership!([T: Ord, P: Ord, O: Order] Treap<T, P, O>);
+
+impl_clear!([T: Ord, P: Ord, O: Order] Treap<T, P, O>);
+
+impl_inspectable!([T: Ord, P: Ord, O: Order] Treap<T, P, O>);
