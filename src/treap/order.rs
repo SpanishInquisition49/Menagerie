@@ -4,11 +4,7 @@
 //! The orders are zero-sized types, so choosing one costs no memory and no
 //! runtime check: the comparison is fixed at compile time.
 
-/// The heap order of the priorities in a treap.
-///
-/// Implementors are expected to be zero-sized types: the order is passed by
-/// value through the recursive operations, which is free for a zero-sized
-/// type. `Default` lets a treap build its order without being given one.
+#[doc = include_str!("docs/order.md")]
 pub trait Order: Copy + Default {
     /// Returns `true` if a node with priority `a` must stay above a node with
     /// priority `b`.
@@ -18,16 +14,7 @@ pub trait Order: Copy + Default {
     fn is_above<P: Ord>(self, a: &P, b: &P) -> bool;
 }
 
-/// Min-heap order: the smallest priority is at the root.
-///
-/// # Examples
-///
-/// ```
-/// use menagerie::treap::{MinHeap, Order};
-///
-/// assert!(MinHeap.is_above(&1, &2));
-/// assert!(!MinHeap.is_above(&2, &2));
-/// ```
+#[doc = include_str!("docs/min_heap.md")]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct MinHeap;
 
@@ -37,16 +24,7 @@ impl Order for MinHeap {
     }
 }
 
-/// Max-heap order: the greatest priority is at the root.
-///
-/// # Examples
-///
-/// ```
-/// use menagerie::treap::{MaxHeap, Order};
-///
-/// assert!(MaxHeap.is_above(&2, &1));
-/// assert!(!MaxHeap.is_above(&2, &2));
-/// ```
+#[doc = include_str!("docs/max_heap.md")]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct MaxHeap;
 
