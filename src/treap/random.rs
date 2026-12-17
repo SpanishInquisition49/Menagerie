@@ -39,9 +39,12 @@ impl<T> From<T> for RandomTreap<T>
 where
     T: Ord,
 {
-    /// A treap holding only `key`; same as [`RandomTreap::new`].
+    /// A treap holding only `key`.
     fn from(key: T) -> Self {
-        Self::new(key)
+        let mut treap = Self::new();
+        // An empty treap cannot contain a duplicate, so this cannot fail.
+        let _ = treap.insert(key);
+        treap
     }
 }
 
@@ -70,12 +73,9 @@ where
 }
 
 impl<T: Ord> RandomTreap<T> {
-    /// Create a treap holding only `key`.
-    pub fn new(key: T) -> Self {
-        let mut treap = Self::default();
-        // An empty treap cannot contain a duplicate, so this cannot fail.
-        let _ = treap.insert(key);
-        treap
+    /// Create an empty treap.
+    pub fn new() -> Self {
+        Self::default()
     }
 
     /// Returns the key equal to `key`, if present.

@@ -221,7 +221,7 @@ mod traits {
 
     #[test]
     fn errors_compare_equal() {
-        let mut treap = RandomTreap::new(1);
+        let mut treap = RandomTreap::from(1);
         assert_eq!(treap.insert(1).unwrap_err(), TreapError::DuplicateKey);
     }
 }

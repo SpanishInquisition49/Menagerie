@@ -53,9 +53,8 @@ Duplicate keys are silently skipped, as in [`Extend`].
 
 ## `new`
 
-Create a treap holding only `key`.
-
-For an empty treap use [`RandomTreap::default`].
+Create an empty treap, as [`Treap::new`] does. For a treap holding one key use
+`RandomTreap::from`.
 
 ## `get`
 

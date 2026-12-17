@@ -44,7 +44,8 @@ caller-chosen priorities can be arbitrarily deep.
 The `Membership`, `Clear` and `Inspectable` traits of `treap::traits` expose
 these operations to generic code.
 
-`split_off`, `join` and `clone` are available on both treaps.
+`split_off`, `join` and `clone` are available on both treaps, and
+both start empty with `new()`.
 
 Lookups take any borrowed form of the key, as in the standard collections: a
 treap of `String` can be searched with a `&str`.

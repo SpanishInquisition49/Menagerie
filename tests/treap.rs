@@ -334,8 +334,8 @@ fn random_treap_constructors() {
     let empty: RandomTreap<i32> = RandomTreap::default();
     assert_eq!(empty.iter().count(), 0);
 
-    let one = RandomTreap::new(7);
-    assert!(one.iter().eq(&[7]));
+    let new: RandomTreap<i32> = RandomTreap::new();
+    assert!(new.is_empty());
 
     let from: RandomTreap<i32> = RandomTreap::from(7);
     assert!(from.iter().eq(&[7]));
@@ -463,7 +463,7 @@ fn errors_are_displayable_std_errors() {
 #[test]
 fn errors_work_with_the_question_mark_operator() {
     fn run() -> Result<(), Box<dyn std::error::Error>> {
-        let mut treap = RandomTreap::new(1);
+        let mut treap = RandomTreap::from(1);
         treap.insert(1)?;
         Ok(())
     }
@@ -590,7 +590,7 @@ fn the_treaps_work_through_the_traits() {
     let mut generic: Treap<i32, u32> = Treap::new();
     generic.insert(1, 1).unwrap();
     check(generic);
-    check(RandomTreap::new(1));
+    check(RandomTreap::from(1));
 }
 
 #[test]
