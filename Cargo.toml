@@ -17,5 +17,5 @@ rand = "0.10.3"
 [lints.rust]
 # `tests/planned.rs`: one value per planned feature, see the file header.
 unexpected_cfgs = { level = "warn", check-cfg = [
-    'cfg(planned, values("size", "ends", "range", "retain", "std_insert", "join_recovery", "traits", "iterators", "random_join", "set_ops", "order_stats", "map"))',
+    'cfg(planned, values("size", "ends", "range", "retain", "std_insert", "join_recovery", "traits", "iterators", "set_ops", "order_stats", "map"))',
 ] }

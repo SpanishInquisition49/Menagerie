@@ -92,6 +92,23 @@ assert!(treap.iter().eq(&[1, 2, 3]));
 assert!(greater.iter().eq(&[4, 5, 6]));
 ```
 
+## `join`
+
+Join two treaps into one: the inverse of [`RandomTreap::split_off`]. The
+priorities are kept, so the result is still a random treap. Expected time
+`O(log n)`.
+
+**Examples.**
+
+```
+use menagerie::treap::RandomTreap;
+
+let mut treap: RandomTreap<i32> = (1..=6).collect();
+let greater = treap.split_off(&4);
+let joined = RandomTreap::join(treap, greater).unwrap();
+assert!(joined.iter().eq(&[1, 2, 3, 4, 5, 6]));
+```
+
 ## `iter`
 
 An iterator over the keys, in increasing order.

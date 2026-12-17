@@ -592,3 +592,31 @@ fn the_treaps_work_through_the_traits() {
     check(generic);
     check(RandomTreap::new(1));
 }
+
+#[test]
+fn random_join_is_the_inverse_of_split_off() {
+    let mut treap: RandomTreap<i32> = (0..100).map(|key| 2 * key).collect();
+    let greater = treap.split_off(&77);
+    let joined = RandomTreap::join(treap, greater).unwrap();
+    assert_eq!(joined.len(), 100);
+    assert!(joined.iter().copied().eq((0..100).map(|key| 2 * key)));
+}
+
+#[test]
+fn random_join_rejects_overlapping_treaps() {
+    let low: RandomTreap<i32> = [1, 5].into_iter().collect();
+    let high: RandomTreap<i32> = [3].into_iter().collect();
+    assert_eq!(
+        RandomTreap::join(low, high).err(),
+        Some(TreapError::UnjoinableTreaps)
+    );
+}
+
+#[test]
+fn a_cloned_random_treap_is_independent() {
+    let original: RandomTreap<i32> = (0..10).collect();
+    let mut copy = original.clone();
+    assert_eq!(copy.remove(&3), Some(3));
+    assert_eq!((original.len(), copy.len()), (10, 9));
+    assert!(original.contains(&3));
+}

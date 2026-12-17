@@ -13,7 +13,7 @@
 //! `Cargo.toml`.
 //!
 //! Sections: `size`, `ends`, `range`, `retain`, `std_insert`,
-//! `join_recovery`, `traits`, `iterators`, `random_join`, `set_ops`,
+//! `join_recovery`, `traits`, `iterators`, `set_ops`,
 //! `order_stats`, `map`.
 
 /// `len`, `is_empty`, `contains`, `clear`.
@@ -267,27 +267,6 @@ mod iterators {
         let treap: RandomTreap<i32> = (0..3).collect();
         assert_fused(treap.iter());
         assert_fused(treap.into_iter());
-    }
-}
-
-/// `RandomTreap::join`.
-#[cfg(planned = "random_join")]
-mod random_join {
-    use menagerie::RandomTreap;
-
-    #[test]
-    fn join_is_the_inverse_of_split_off() {
-        let mut treap: RandomTreap<i32> = (0..100).map(|key| 2 * key).collect();
-        let greater = treap.split_off(&77);
-        let joined = RandomTreap::join(treap, greater).unwrap();
-        assert!(joined.iter().copied().eq((0..100).map(|key| 2 * key)));
-    }
-
-    #[test]
-    fn join_rejects_overlapping_treaps() {
-        let a: RandomTreap<i32> = [1, 5].into_iter().collect();
-        let b: RandomTreap<i32> = [3].into_iter().collect();
-        assert!(RandomTreap::join(a, b).is_err());
     }
 }
 

@@ -11,6 +11,7 @@ use super::node::DebugList;
 use super::order::MinHeap;
 
 #[doc = include_str!("docs/random_treap.md")]
+#[derive(Clone)]
 pub struct RandomTreap<T> {
     treap: Treap<T, u32, MinHeap>,
 }
@@ -138,6 +139,19 @@ impl<T: Ord> RandomTreap<T> {
         Self {
             treap: self.treap.split_off(key),
         }
+    }
+
+    /// Joins two treaps; every key of `t1` must be smaller than every key of `t2`.
+    ///
+    /// # Errors
+    ///
+    /// [`TreapError::UnjoinableTreaps`] if some key of `t1` is not smaller
+    /// than some key of `t2`. Both treaps are consumed, so they are then
+    /// lost.
+    pub fn join(t1: Self, t2: Self) -> Result<Self, TreapError> {
+        Ok(Self {
+            treap: Treap::join(t1.treap, t2.treap)?,
+        })
     }
 }
 
