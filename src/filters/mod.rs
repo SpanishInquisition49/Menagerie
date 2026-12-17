@@ -15,6 +15,8 @@ pub mod error;
 pub mod filterbuilder;
 mod hash;
 mod indexer;
+/// Counting filter that supports removal.
+pub mod spectral;
 mod stats;
 /// Traits shared by the filters.
 pub mod traits;

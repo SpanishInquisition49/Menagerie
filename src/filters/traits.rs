@@ -1,5 +1,6 @@
 use std::{borrow::Borrow, hash::Hash};
 
+use num_traits::{PrimInt, Unsigned};
 use sealed::sealed;
 
 use crate::filters::{error::FilterError, filterbuilder::FilterBuilder};
@@ -26,6 +27,32 @@ pub trait Membership<T> {
 
     /// Like `contains`, given the hash of the key.
     fn contains_hash(&self, hash: u64) -> bool;
+}
+
+/// Filters that estimate how many times a key was inserted.
+pub trait Countable<T> {
+    /// The type of the counts.
+    type Count: PrimInt + Unsigned;
+    /// An estimate of how many times `key` was inserted.
+    fn count<Q>(&self, key: &Q) -> Self::Count
+    where
+        T: Borrow<Q>,
+        Q: Hash + ?Sized;
+
+    /// Like `count`, given the hash of the key.
+    fn count_hash(&self, hash: u64) -> Self::Count;
+}
+
+/// Filters that can remove keys.
+pub trait Removable<T>: Countable<T> {
+    /// Removes one occurrence of `key`; `false` if it is absent.
+    fn remove<Q>(&mut self, key: &Q) -> bool
+    where
+        T: Borrow<Q>,
+        Q: Hash + ?Sized;
+
+    /// Like `remove`, given the hash of the key.
+    fn remove_hash(&mut self, hash: u64) -> bool;
 }
 
 /// Filters that can be emptied.

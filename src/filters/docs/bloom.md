@@ -4,7 +4,8 @@ Each key sets `k` bits of a bit array. A key is reported present if all its
 bits are set. For `n` expected keys and a false positive rate `p`, the array
 has `-n ln p / (ln 2)²` bits (at least 512) and `k` is about `(m / n) ln 2`.
 
-Insertion and lookup take `O(k)`. Keys cannot be removed.
+Insertion and lookup take `O(k)`. Keys cannot be removed: see
+[`SpectralBloomFilter`](crate::filters::spectral::SpectralBloomFilter).
 
 # Set operations
 

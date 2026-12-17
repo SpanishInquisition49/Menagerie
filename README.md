@@ -14,6 +14,7 @@ documented with its algorithms and complexities.
 | Bloom filter  | `BloomFilter<T>`        | ready   |
 | Atomic Bloom filter | `AtomicBloomFilter<T>` | ready |
 | Blocked Bloom filter | `BlockedBloomFilter<T>` | ready |
+| Spectral Bloom filter | `SpectralBloomFilter<T, C>` | ready |
 | Skip list     |                         | planned |
 | Ternary search tree |                   | planned |
 | Patricia trie |                         | planned |
@@ -64,6 +65,7 @@ filters built by the same builder, or with the same seed.
 - `BloomFilter<T>`: the classic filter.
 - `AtomicBloomFilter<T>`: insertions through a shared reference, for threads.
 - `BlockedBloomFilter<T>`: all the bits of a key in one cache line.
+- `SpectralBloomFilter<T, C>`: counters instead of bits, to count and remove keys.
 
 ## Usage
 

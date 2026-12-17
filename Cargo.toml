@@ -19,6 +19,7 @@ keywords = [
 categories = ["data-structures", "algorithms"]
 
 [dependencies]
+num-traits = "0.2.19"
 rand = "0.10.3"
 sealed = "0.7.0"
 siphasher = "1.0.5"

@@ -281,3 +281,115 @@ fn classic_and_atomic_filters_convert_into_each_other() {
     assert_eq!(BloomFilter::from(atomic.clone()), classic);
     assert_eq!(atomic.into_bloom_filter(), classic);
 }
+
+mod spectral {
+    use super::*;
+    use menagerie::filters::{
+        spectral::SpectralBloomFilter,
+        traits::{Countable, Removable},
+    };
+
+    common_tests!(common, SpectralBloomFilter, [u16]);
+
+    fn new<C>() -> SpectralBloomFilter<u64, C>
+    where
+        C: num_traits::PrimInt + num_traits::Unsigned,
+    {
+        builder().build(1_000).unwrap()
+    }
+
+    #[test]
+    fn counts_are_never_underestimated() {
+        let mut filter = new::<u16>();
+        for key in 0..500u64 {
+            for _ in 0..=key % 4 {
+                filter.insert(&key);
+            }
+        }
+        let exact = (0..500u64)
+            .filter(|key| {
+                let expected = (key % 4) as u16 + 1;
+                assert!(filter.count(key) >= expected, "key {key}");
+                filter.count(key) == expected
+            })
+            .count();
+        assert!(exact > 480, "exact {exact}");
+    }
+
+    #[test]
+    fn remove_takes_one_occurrence_at_a_time() {
+        let mut filter = new::<u16>();
+        filter.insert(&1);
+        filter.insert(&1);
+        assert_eq!(filter.count(&1), 2);
+        assert!(filter.remove(&1));
+        assert!(filter.contains(&1));
+        assert!(filter.remove(&1));
+        assert!(!filter.contains(&1));
+        assert!(filter.is_empty());
+        assert!(!filter.remove(&1));
+    }
+
+    #[test]
+    fn removing_some_keys_keeps_the_others() {
+        let mut filter = new::<u16>();
+        filter.extend(0..1_000u64);
+        for key in 0..500u64 {
+            assert!(filter.remove(&key));
+        }
+        assert!((500..1_000u64).all(|key| filter.contains(&key)));
+        let left = (0..500u64).filter(|key| filter.contains(key)).count();
+        assert!(left < 30, "left {left}");
+    }
+
+    #[test]
+    fn a_saturated_counter_stays_at_the_maximum() {
+        let mut filter = new::<u8>();
+        assert_eq!(filter.saturated_counters(), 0);
+        for _ in 0..300 {
+            filter.insert(&1);
+        }
+        assert_eq!(filter.count(&1), u8::MAX);
+        assert!(filter.saturated_counters() > 0);
+        for _ in 0..300 {
+            filter.remove(&1);
+        }
+        assert_eq!(filter.count(&1), u8::MAX);
+    }
+
+    #[test]
+    fn the_union_adds_and_the_intersection_takes_the_minimum() {
+        let mut twice = new::<u16>();
+        let mut once = new::<u16>();
+        twice.extend([1u64, 1]);
+        once.insert(&1);
+
+        let mut union = twice.clone();
+        union.union_with(&once).unwrap();
+        assert_eq!(union.count(&1), 3);
+
+        twice.intersect_with(&once).unwrap();
+        assert_eq!(twice.count(&1), 1);
+    }
+
+    #[test]
+    fn the_size_counts_the_width_of_the_counters() {
+        let narrow = new::<u8>();
+        let wide = new::<u32>();
+        assert_eq!((narrow.counter_bits(), wide.counter_bits()), (8, 32));
+        assert_eq!(wide.num_bits(), 4 * narrow.num_bits());
+    }
+
+    #[test]
+    fn counting_and_removal_work_through_the_traits() {
+        fn check<F: Insert<u64> + Countable<u64, Count = u16> + Removable<u64>>(mut filter: F) {
+            filter.insert(&1);
+            assert_eq!(filter.count(&1), 1);
+            assert!(filter.remove(&1));
+            assert_eq!(filter.count(&1), 0);
+        }
+        check(new::<u16>());
+        let filter = || new::<u16>();
+        use_traits(filter(), filter());
+    }
+}
