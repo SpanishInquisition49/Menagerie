@@ -14,6 +14,8 @@ pub(crate) type Link<T, P> = Option<Box<TreapNode<T, P>>>;
 pub(crate) struct TreapNode<T, P> {
     key: T,
     priority: P,
+    /// Number of nodes in this subtree, this one included.
+    size: usize,
     left: Link<T, P>,
     right: Link<T, P>,
 }
@@ -143,6 +145,7 @@ where
         Self {
             key,
             priority,
+            size: 1,
             left: None,
             right: None,
         }
@@ -154,30 +157,48 @@ where
         mut node: Self,
         order: O,
     ) -> Result<(), TreapError> {
-        let mut link = link;
+        // One descent, growing the sizes on the way; undone for a duplicate.
+        let mut end = &mut *link;
         // Go down while the current node stays above the new one.
+        while end
+            .as_ref()
+            .is_some_and(|n| !order.is_above(&node.priority, &n.priority) && node.key != n.key)
+        {
+            let n = end.as_mut().expect("checked by the condition");
+            n.size += 1;
+            end = if node.key < n.key {
+                &mut n.left
+            } else {
+                &mut n.right
+            };
+        }
+        // The key is either where the loop stopped or somewhere below.
+        let (found, smaller) = Self::locate(end, &node.key);
+        if found {
+            Self::shrink_path(link, &node, order);
+            return Err(TreapError::DuplicateKey);
+        }
+        // The rest of the subtree is split around the new node.
+        node.size = size(end) + 1;
+        (node.left, node.right) = Self::split_at_rank(end.take(), &node.key, smaller);
+        *end = Some(Box::new(node));
+        Ok(())
+    }
+
+    /// Undo the growth of the sizes made while looking for the place of `node`.
+    fn shrink_path<O: Order>(mut link: &mut Link<T, P>, node: &Self, order: O) {
         while link
             .as_ref()
-            .is_some_and(|n| !order.is_above(&node.priority, &n.priority))
+            .is_some_and(|n| !order.is_above(&node.priority, &n.priority) && node.key != n.key)
         {
             let n = link.as_mut().expect("checked by the condition");
-            if node.key == n.key {
-                return Err(TreapError::DuplicateKey);
-            }
+            n.size -= 1;
             link = if node.key < n.key {
                 &mut n.left
             } else {
                 &mut n.right
             };
         }
-        // The key can also be further down: check before changing anything.
-        if link.as_ref().is_some_and(|n| n.get(&node.key).is_some()) {
-            return Err(TreapError::DuplicateKey);
-        }
-        // The rest of the subtree is split around the new node.
-        (node.left, node.right) = Self::split_off(link.take(), &node.key);
-        *link = Some(Box::new(node));
-        Ok(())
     }
 
     /// Remove the key equal to `key` and return it.
@@ -187,39 +208,102 @@ where
         Q: Ord + ?Sized,
         O: Order,
     {
-        let mut link = link;
-        while link.as_ref().is_some_and(|n| n.key.borrow() != key) {
-            let n = link.as_mut().expect("checked by the condition");
+        // One descent, shrinking the sizes on the way; undone if `key` is absent.
+        let mut end = &mut *link;
+        while end.as_ref().is_some_and(|n| n.key.borrow() != key) {
+            let n = end.as_mut().expect("checked by the condition");
+            n.size -= 1;
+            end = if key < n.key.borrow() {
+                &mut n.left
+            } else {
+                &mut n.right
+            };
+        }
+        let Some(node) = end.take() else {
+            Self::grow_path(link, key);
+            return None;
+        };
+        let node = *node;
+        *end = Self::join(node.left, node.right, order);
+        Some(node.key)
+    }
+
+    /// Undo the shrinking of the sizes on the path to the absent `key`.
+    fn grow_path<Q>(mut link: &mut Link<T, P>, key: &Q)
+    where
+        T: Borrow<Q>,
+        Q: Ord + ?Sized,
+    {
+        while let Some(n) = link {
+            n.size += 1;
             link = if key < n.key.borrow() {
                 &mut n.left
             } else {
                 &mut n.right
             };
         }
-        let node = *link.take()?;
-        *link = Self::join(node.left, node.right, order);
-        Some(node.key)
     }
 
     /// Split into the keys smaller than `key` and the others.
-    pub fn split_off<Q>(mut node: Link<T, P>, key: &Q) -> (Link<T, P>, Link<T, P>)
+    pub fn split_off<Q>(node: Link<T, P>, key: &Q) -> (Link<T, P>, Link<T, P>)
+    where
+        T: Borrow<Q>,
+        Q: Ord + ?Sized,
+    {
+        let (_, smaller) = Self::locate(&node, key);
+        Self::split_at_rank(node, key, smaller)
+    }
+
+    /// `split_off`, given the number of keys smaller than `key`.
+    fn split_at_rank<Q>(
+        mut node: Link<T, P>,
+        key: &Q,
+        mut small_left: usize,
+    ) -> (Link<T, P>, Link<T, P>)
     where
         T: Borrow<Q>,
         Q: Ord + ?Sized,
     {
         let (mut smaller, mut greater) = (None, None);
         let (mut small_end, mut great_end) = (&mut smaller, &mut greater);
+        // `small_left` and `great_left`: keys that each part still has to receive.
+        let mut great_left = size(&node) - small_left;
 
         while let Some(mut n) = node {
             if n.key.borrow() < key {
+                // All the smaller keys still to come go below `n`.
+                n.size = small_left;
+                small_left -= 1 + size(&n.left);
                 node = n.right.take();
                 small_end = &mut small_end.insert(n).right;
             } else {
+                n.size = great_left;
+                great_left -= 1 + size(&n.right);
                 node = n.left.take();
                 great_end = &mut great_end.insert(n).left;
             }
         }
         (smaller, greater)
+    }
+
+    /// Whether `key` is in the subtree, and how many keys are smaller.
+    fn locate<Q>(mut link: &Link<T, P>, key: &Q) -> (bool, usize)
+    where
+        T: Borrow<Q>,
+        Q: Ord + ?Sized,
+    {
+        let (mut found, mut smaller) = (false, 0);
+        while let Some(n) = link {
+            let here = n.key.borrow();
+            if here < key {
+                smaller += size(&n.left) + 1;
+                link = &n.right;
+            } else {
+                found |= here == key;
+                link = &n.left;
+            }
+        }
+        (found, smaller)
     }
 
     /// Join two subtrees, if every key of `t1` is smaller than every key of `t2`.
@@ -246,11 +330,14 @@ where
         loop {
             match (t1, t2) {
                 (Some(mut a), Some(b)) if order.is_above(&a.priority, &b.priority) => {
+                    // The whole of `b` ends up below `a`.
+                    a.size += b.size;
                     t1 = a.right.take();
                     t2 = Some(b);
                     end = &mut end.insert(a).right;
                 }
                 (Some(a), Some(mut b)) => {
+                    b.size += a.size;
                     t2 = b.left.take();
                     t1 = Some(a);
                     end = &mut end.insert(b).left;
@@ -324,10 +411,16 @@ impl<T: Clone, P: Clone> TreapNode<T, P> {
         Self {
             key: self.key.clone(),
             priority: self.priority.clone(),
+            size: self.size,
             left: None,
             right: None,
         }
     }
+}
+
+/// Number of keys in the subtree behind `link`.
+pub(crate) fn size<T, P>(link: &Link<T, P>) -> usize {
+    link.as_ref().map_or(0, |n| n.size)
 }
 
 #[cfg(test)]

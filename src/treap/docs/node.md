@@ -21,17 +21,25 @@ With priorities chosen by the caller a path can be as long as the tree, so
 every operation, deallocation included, uses a loop and cannot overflow the
 stack.
 
+# Subtree sizes
+
+Every node stores the number of nodes of its subtree, so the number of keys is
+read at the root in `O(1)`. The sizes are updated on the way down, since no
+loop goes back up.
+
 # Insertion
 
-A duplicate key is searched first, so the tree is left untouched if there is
-one. Then the loop goes down while the current node stays above the new one.
-The subtree found there is split at the new key, and the two parts become the
-children of the new node.
+The loop goes down while the current node stays above the new one, adding one
+to each size. The subtree found there is searched for the key, counting at the
+same time the keys smaller than it, then split at the new key: the two parts
+become the children of the new node. A duplicate, on the way or below, is found
+before the tree changes shape, and a second descent restores the sizes.
 
 # Removal
 
-The loop goes down to the node with the key, which is replaced by the join of
-its two children.
+The loop goes down to the node with the key, taking one from each size, and
+replaces it with the join of its two children. If the key is not there, a
+second descent restores the sizes.
 
 # Split
 
@@ -46,6 +54,10 @@ keys will go there. The other case is the mirror image. A node only ever
 receives as a child a part of its own subtree, so both the key order and the
 heap order are kept without comparing priorities.
 
+Before splitting, the number of keys smaller than `key` is counted, so each
+part knows how many keys it still has to receive: that is the size of the next
+node it gets.
+
 # Join
 
 `try_join` checks once that the greatest key of `t1` is smaller than the
@@ -55,7 +67,9 @@ both trees are dropped through `IntoIter`.
 `join` builds the result from the top. The root that is above the other goes
 in the empty link of the result, and the merge continues with its right
 subtree if it comes from `t1`, or with its left subtree if it comes from `t2`.
-When one tree is empty, the other is attached as it is.
+The root
+that goes first gains the whole other tree, and its size grows by as much. When
+one tree is empty, the other is attached as it is.
 
 With distinct priorities the result is the only treap with these keys and
 priorities, so joining the two parts of a `split_off` rebuilds the original

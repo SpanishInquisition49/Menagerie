@@ -86,6 +86,30 @@ impl<T: Ord> RandomTreap<T> {
         self.treap.get(key)
     }
 
+    /// Remove all the keys from the treap.
+    pub fn clear(&mut self) {
+        self.treap.clear();
+    }
+
+    /// Returns `true` if `key` is present in the treap.
+    pub fn contains<Q>(&self, key: &Q) -> bool
+    where
+        T: Borrow<Q>,
+        Q: Ord + ?Sized,
+    {
+        self.treap.contains(key)
+    }
+
+    /// Returns `true` if the treap holds no keys.
+    pub fn is_empty(&self) -> bool {
+        self.treap.is_empty()
+    }
+
+    /// The number of keys, in `O(1)`.
+    pub fn len(&self) -> usize {
+        self.treap.len()
+    }
+
     /// Insert `key` with a fresh random priority.
     ///
     /// # Errors

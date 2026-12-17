@@ -31,6 +31,9 @@ the order of the insertions.
 | `get`              | `O(log n)`                        |
 | `insert`           | `O(log n)`                        |
 | `remove`           | `O(log n)`                        |
+| `contains`         | `O(log n)`                        |
+| `len`, `is_empty`  | `O(1)`                            |
+| `clear`            | `O(n)`                            |
 | `split_off`        | `O(log n)`                        |
 | `join`             | `O(log n)`                        |
 | `iter` (whole set) | `O(n)`                            |

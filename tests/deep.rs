@@ -26,6 +26,9 @@ fn every_operation_on_a_path() {
     let joined = Treap::join(treap, greater).unwrap();
     assert_eq!(joined.iter().count(), N as usize);
     assert!(Treap::join(joined, copy.clone()).is_err()); // drops both
+    let mut emptied = copy.clone();
+    emptied.clear();
+    assert!(emptied.is_empty());
     let mut half = copy.into_iter();
     half.next();
     drop(half);

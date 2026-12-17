@@ -539,3 +539,40 @@ fn by_reference_iterators_can_be_cloned() {
     let copy = iter.clone();
     assert!(iter.eq(copy));
 }
+
+#[test]
+fn len_follows_every_operation() {
+    let mut treap: RandomTreap<i32> = (0..100).collect();
+    assert_eq!(treap.len(), 100);
+    assert!(treap.insert(5).is_err());
+    assert_eq!(treap.remove(&1_000), None);
+    assert_eq!(treap.len(), 100);
+    assert_eq!(treap.remove(&5), Some(5));
+    let greater = treap.split_off(&40);
+    assert_eq!((treap.len(), greater.len()), (39, 60));
+    assert_eq!(treap.iter().count(), 39);
+    treap.clear();
+    assert!(treap.is_empty());
+    assert_eq!(treap.len(), 0);
+}
+
+#[test]
+fn len_of_a_joined_treap_is_the_sum() {
+    let mut low: Treap<i32, u32> = Treap::new();
+    let mut high: Treap<i32, u32> = Treap::new();
+    for key in 0..10 {
+        low.insert(key, key as u32).unwrap();
+        high.insert(key + 10, key as u32).unwrap();
+    }
+    let joined = Treap::join(low, high).unwrap();
+    assert_eq!(joined.len(), 20);
+    assert_eq!(joined.clone().len(), 20);
+}
+
+#[test]
+fn contains_takes_borrowed_keys() {
+    let mut treap: RandomTreap<String> = RandomTreap::default();
+    treap.insert("rust".to_string()).unwrap();
+    assert!(treap.contains("rust"));
+    assert!(!treap.contains("go"));
+}

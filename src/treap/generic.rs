@@ -49,6 +49,30 @@ where
         Self { root: None, order }
     }
 
+    /// Remove all the keys from the treap.
+    pub fn clear(&mut self) {
+        drop(node::IntoIter::new(self.root.take()));
+    }
+
+    /// Returns `true` if the `key` is present in the treap.
+    pub fn contains<Q>(&self, key: &Q) -> bool
+    where
+        T: Borrow<Q>,
+        Q: Ord + ?Sized,
+    {
+        self.get(key).is_some()
+    }
+
+    /// Returns `true` if the treap holds no keys.
+    pub fn is_empty(&self) -> bool {
+        self.root.is_none()
+    }
+
+    /// Returns the number of keys stored in the treap in O(1) time.
+    pub fn len(&self) -> usize {
+        node::size(&self.root)
+    }
+
     /// Returns the key equal to `key`, if present.
     pub fn get<Q>(&self, key: &Q) -> Option<&T>
     where

@@ -549,3 +549,45 @@ fn random_operations_match_btreeset_max_heap() {
         differential(MaxHeap, seed);
     }
 }
+
+/// Every node must store the size of its own subtree.
+#[test]
+fn sizes_stay_correct() {
+    fn check(link: &Link<u64, u64>) -> usize {
+        let Some(n) = link else { return 0 };
+        let count = 1 + check(&n.left) + check(&n.right);
+        assert_eq!(n.size, count);
+        count
+    }
+
+    let mut x = 7u64;
+    let mut next = move |bound: u64| {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        x % bound
+    };
+    let mut root: Link<u64, u64> = None;
+    let mut model = std::collections::BTreeSet::new();
+    for _ in 0..20_000 {
+        let key = next(300);
+        match next(4) {
+            0 | 1 => {
+                let node = TreapNode::new(key, next(50));
+                let added = TreapNode::insert(&mut root, node, MinHeap).is_ok();
+                assert_eq!(added, model.insert(key));
+            }
+            2 => {
+                let removed = TreapNode::remove(&mut root, &key, MinHeap).is_some();
+                assert_eq!(removed, model.remove(&key));
+            }
+            _ => {
+                let (low, high) = TreapNode::split_off(root.take(), &key);
+                assert_eq!(check(&low), model.range(..key).count());
+                check(&high);
+                root = TreapNode::try_join(low, high, MinHeap).unwrap();
+            }
+        }
+        assert_eq!(check(&root), model.len());
+    }
+}
