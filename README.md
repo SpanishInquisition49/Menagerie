@@ -16,6 +16,8 @@ documented with its algorithms and complexities.
 | Blocked Bloom filter | `BlockedBloomFilter<T>` | ready |
 | Spectral Bloom filter | `SpectralBloomFilter<T, C>` | ready |
 | Skip list     |                         | planned |
+| Elias-Fano sequence |                   | planned |
+| Cuckoo hashing and cuckoo filter |      | planned |
 | Ternary search tree |                   | planned |
 | Patricia trie |                         | planned |
 
@@ -66,6 +68,8 @@ filters built by the same builder, or with the same seed.
 - `AtomicBloomFilter<T>`: insertions through a shared reference, for threads.
 - `BlockedBloomFilter<T>`: all the bits of a key in one cache line.
 - `SpectralBloomFilter<T, C>`: counters instead of bits, to count and remove keys.
+
+The order of work is in [ROADMAP.md](ROADMAP.md).
 
 ## Features
 

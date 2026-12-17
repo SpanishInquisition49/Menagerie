@@ -8,14 +8,7 @@ description = "A collection of classic and randomized data structures"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
 repository = "https://github.com/SpanishInquisition49/Menagerie"
-keywords = [
-  "treap",
-  "data-structures",
-  "randomized",
-  "bst",
-  "collections",
-  "bloomfilter",
-]
+keywords = ["data-structures", "collections", "treap", "bloom-filter", "probabilistic"]
 categories = ["data-structures", "algorithms"]
 
 [features]
