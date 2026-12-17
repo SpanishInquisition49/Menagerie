@@ -11,3 +11,5 @@ pub use treap::{RandomTreap, Treap};
 #[derive(Debug)]
 #[allow(missing_docs)]
 pub struct ReadmeDoctests;
+
+pub mod filters;

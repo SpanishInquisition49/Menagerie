@@ -11,6 +11,7 @@ documented with its algorithms and complexities.
 | ------------- | ----------------------- | ------- |
 | Treap         | `Treap<T, P, O>`        | ready   |
 | Random treap  | `RandomTreap<T>`        | ready   |
+| Bloom filter  | `BloomFilter<T>`        | ready   |
 | Skip list     |                         | planned |
 | Ternary search tree |                   | planned |
 | Patricia trie |                         | planned |
@@ -49,6 +50,16 @@ both start empty with `new()`.
 
 Lookups take any borrowed form of the key, as in the standard collections: a
 treap of `String` can be searched with a `&str`.
+
+### Bloom filters
+
+A filter answers "is this key in the set?" with a few bits per key: it can
+report false positives, never false negatives. Filters are built by a
+`FilterBuilder` from the expected number of keys and a false positive rate,
+take any `BuildHasher` and draw a random seed by default: combine only
+filters built by the same builder, or with the same seed.
+
+- `BloomFilter<T>`: the classic filter.
 
 ## Usage
 

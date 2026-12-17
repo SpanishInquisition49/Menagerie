@@ -1,0 +1,18 @@
+#![doc = include_str!("docs/overview.md")]
+
+#[macro_use]
+mod macros;
+
+/// Classic Bloom filter.
+pub mod bloom;
+/// Errors of the filters.
+pub mod error;
+/// Construction of the filters.
+pub mod filterbuilder;
+mod hash;
+mod indexer;
+mod stats;
+/// Traits shared by the filters.
+pub mod traits;
+
+pub use hash::DefaultBuildHasher;

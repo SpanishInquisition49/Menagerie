@@ -4,15 +4,24 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 authors = ["Gabriele Scannagatti (SpanishInquisition49)"]
-description = "A collection of classic and randomized data structures: treaps with split and join, more to come"
+description = "A collection of classic and randomized data structures"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
 repository = "https://github.com/SpanishInquisition49/Menagerie"
-keywords = ["treap", "data-structures", "randomized", "bst", "collections"]
+keywords = [
+  "treap",
+  "data-structures",
+  "randomized",
+  "bst",
+  "collections",
+  "bloomfilter",
+]
 categories = ["data-structures", "algorithms"]
 
 [dependencies]
 rand = "0.10.3"
+sealed = "0.7.0"
+siphasher = "1.0.5"
 
 [lints.rust]
 # `tests/planned.rs`: one value per planned feature, see the file header.
