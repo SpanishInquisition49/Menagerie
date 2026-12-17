@@ -105,8 +105,8 @@ where
     /// [`TreapError::UnjoinableTreaps`] if some key of `t1` is not smaller
     /// than some key of `t2`. Both treaps are consumed, so they are then
     /// lost.
-    pub fn join(t1: Self, t2: Self) -> Result<Self, TreapError> {
-        let joined = TreapNode::try_join(t1.root, t2.root, t1.order)?;
+    pub fn join(mut t1: Self, mut t2: Self) -> Result<Self, TreapError> {
+        let joined = TreapNode::try_join(t1.root.take(), t2.root.take(), t1.order)?;
         Ok(Self {
             root: joined,
             order: t1.order,
@@ -200,9 +200,15 @@ impl<T, P, O> IntoIterator for Treap<T, P, O> {
 
     /// Consume the treap and yield its keys and priorities, in increasing key
     /// order.
-    fn into_iter(self) -> Self::IntoIter {
+    fn into_iter(mut self) -> Self::IntoIter {
         IntoIter {
-            inner: node::IntoIter::new(self.root),
+            inner: node::IntoIter::new(self.root.take()),
         }
+    }
+}
+
+impl<T, P, O> Drop for Treap<T, P, O> {
+    fn drop(&mut self) {
+        drop(node::IntoIter::new(self.root.take()))
     }
 }

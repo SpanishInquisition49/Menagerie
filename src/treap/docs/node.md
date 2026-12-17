@@ -17,9 +17,9 @@ the caller the tree can be a single path, of depth `n`.
 
 # Recursion
 
-Every operation that changes the tree is recursive, and so are `clone` and the
-deallocation: on a very deep tree they can overflow the stack. `get`, `first`,
-`last` and the iterators use loops.
+`insert` and `remove` are still recursive, so on a very deep tree they can
+overflow the stack. Every other operation uses a loop: `split_off`, `join`,
+`clone`, `get`, `first`, `last`, the iterators and the deallocation.
 
 # Insertion
 
@@ -52,17 +52,29 @@ bug, and panics.
 
 `split_off` divides a subtree into the keys smaller than `key` and the keys
 greater than or equal to it: `key` itself, if present, goes to the second
-part, as in `BTreeSet::split_off`. A node only ever receives as a child a part
-of its own subtree, so both the key order and the heap order are kept without
-comparing priorities.
+part, as in `BTreeSet::split_off`.
+
+The loop goes down one path, keeping for each part the empty link where its
+next node goes. A node smaller than `key` belongs to the first part, together
+with its left subtree; its right subtree is still to be split, and its smaller
+keys will go there. The other case is the mirror image. A node only ever
+receives as a child a part of its own subtree, so both the key order and the
+heap order are kept without comparing priorities.
 
 # Join
 
 `try_join` checks once that the greatest key of `t1` is smaller than the
-smallest key of `t2`, then calls `join`, which assumes it. The root that is
-above the other becomes the root of the result, and the merge continues one
-level down, so no rotation is needed. With distinct priorities, joining the two
-parts of a `split_off` rebuilds the original tree.
+smallest key of `t2`, then calls `join`, which assumes it. If the check fails,
+both trees are dropped.
+
+`join` builds the result from the top. The root that is above the other goes
+in the empty link of the result, and the merge continues with its right
+subtree if it comes from `t1`, or with its left subtree if it comes from `t2`.
+When one tree is empty, the other is attached as it is.
+
+With distinct priorities the result is the only treap with these keys and
+priorities, so joining the two parts of a `split_off` rebuilds the original
+tree.
 
 # Lookup
 
@@ -70,6 +82,15 @@ parts of a `split_off` rebuilds the original tree.
 collections: a treap of `String` can be searched with a `&str`. The borrowed
 form must be ordered like the key itself. The same holds for `remove` and
 `split_off`.
+
+# Clone and drop
+
+`clone` copies the nodes one at a time, with an explicit stack of pairs: a
+subtree to copy and the empty link where its copy goes.
+
+`IntoIter` owns the nodes and frees each one when its key is returned. Its
+`Drop` consumes what is left, and the treaps are dropped through it, so no
+deallocation is recursive.
 
 # Iterators
 

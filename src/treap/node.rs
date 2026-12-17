@@ -12,7 +12,6 @@ use super::order::Order;
 pub(crate) type Link<T, P> = Option<Box<TreapNode<T, P>>>;
 
 /// A node of a treap.
-#[derive(Clone)]
 pub(crate) struct TreapNode<T, P> {
     key: T,
     priority: P,
@@ -129,6 +128,12 @@ impl<T, P> Iterator for IntoIter<T, P> {
     }
 }
 
+impl<T, P> Drop for IntoIter<T, P> {
+    fn drop(&mut self) {
+        while self.next().is_some() {}
+    }
+}
+
 impl<T, P> TreapNode<T, P>
 where
     T: Ord,
@@ -223,24 +228,24 @@ where
     }
 
     /// Split into the keys smaller than `key` and the others.
-    pub fn split_off<Q>(node: Link<T, P>, key: &Q) -> (Link<T, P>, Link<T, P>)
+    pub fn split_off<Q>(mut node: Link<T, P>, key: &Q) -> (Link<T, P>, Link<T, P>)
     where
         T: Borrow<Q>,
         Q: Ord + ?Sized,
     {
-        match node {
-            Some(mut n) if n.key.borrow() < key => {
-                let (smaller, greater) = TreapNode::split_off(n.right.take(), key);
-                n.right = smaller;
-                (Some(n), greater)
+        let (mut smaller, mut greater) = (None, None);
+        let (mut small_end, mut great_end) = (&mut smaller, &mut greater);
+
+        while let Some(mut n) = node {
+            if n.key.borrow() < key {
+                node = n.right.take();
+                small_end = &mut small_end.insert(n).right;
+            } else {
+                node = n.left.take();
+                great_end = &mut great_end.insert(n).left;
             }
-            Some(mut n) => {
-                let (smaller, greater) = TreapNode::split_off(n.left.take(), key);
-                n.left = greater;
-                (smaller, Some(n))
-            }
-            None => (None, None),
         }
+        (smaller, greater)
     }
 
     /// Join two subtrees, if every key of `t1` is smaller than every key of `t2`.
@@ -256,21 +261,26 @@ where
     }
 
     /// Join two subtrees, assuming their keys are in order.
-    fn join<O: Order>(t1: Link<T, P>, t2: Link<T, P>, order: O) -> Link<T, P> {
-        match (t1, t2) {
-            (None, None) => None,
-            (None, Some(t2)) => Some(t2),
-            (Some(t1), None) => Some(t1),
-            (Some(mut t1), Some(mut t2)) => match order.is_above(&t1.priority, &t2.priority) {
-                true => {
-                    t1.right = TreapNode::join(t1.right, Some(t2), order);
-                    Some(t1)
+    fn join<O: Order>(mut t1: Link<T, P>, mut t2: Link<T, P>, order: O) -> Link<T, P> {
+        let mut root = None;
+        let mut end = &mut root;
+        loop {
+            match (t1, t2) {
+                (Some(mut a), Some(b)) if order.is_above(&a.priority, &b.priority) => {
+                    t1 = a.right.take();
+                    t2 = Some(b);
+                    end = &mut end.insert(a).right;
                 }
-                false => {
-                    t2.left = TreapNode::join(Some(t1), t2.left, order);
-                    Some(t2)
+                (Some(a), Some(mut b)) => {
+                    t2 = b.left.take();
+                    t1 = Some(a);
+                    end = &mut end.insert(b).left;
                 }
-            },
+                (rest, None) | (None, rest) => {
+                    *end = rest;
+                    return root;
+                }
+            }
         }
     }
 
@@ -329,6 +339,34 @@ where
         self.right = y.left.take();
         swap(self, &mut *y);
         self.left = Some(y);
+    }
+}
+
+impl<T: Clone, P: Clone> Clone for TreapNode<T, P> {
+    fn clone(&self) -> Self {
+        let mut copy = self.clone_without_children();
+        let mut stack = vec![(&self.left, &mut copy.left), (&self.right, &mut copy.right)];
+
+        while let Some((source, target)) = stack.pop() {
+            let Some(n) = source else {
+                continue;
+            };
+            let node = target.insert(Box::new(n.clone_without_children()));
+            stack.push((&n.left, &mut node.left));
+            stack.push((&n.right, &mut node.right));
+        }
+        copy
+    }
+}
+
+impl<T: Clone, P: Clone> TreapNode<T, P> {
+    fn clone_without_children(&self) -> Self {
+        Self {
+            key: self.key.clone(),
+            priority: self.priority.clone(),
+            left: None,
+            right: None,
+        }
     }
 }
 
