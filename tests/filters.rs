@@ -4,8 +4,10 @@
 //! measured here are the same at every run.
 
 use std::hash::{BuildHasherDefault, DefaultHasher};
+use std::thread;
 
 use menagerie::filters::{
+    atomic::AtomicBloomFilter,
     bloom::BloomFilter,
     error::FilterError,
     filterbuilder::FilterBuilder,
@@ -28,6 +30,7 @@ fn builders_draw_different_seeds() {
 macro_rules! common_tests {
     ($module:ident, $filter:ident, [$($counter:ty)?]) => {
         mod $module {
+            #![allow(unused_mut)]
             use super::*;
 
             fn filled(keys: std::ops::Range<u64>) -> $filter<u64> {
@@ -203,6 +206,7 @@ macro_rules! common_tests {
 }
 
 common_tests!(classic, BloomFilter, []);
+common_tests!(atomic, AtomicBloomFilter, []);
 
 /// Inserts, queries, combines and empties a filter through the traits.
 fn use_traits<F: Insert<u64> + Membership<u64> + SetOps + Clear>(mut first: F, mut second: F) {
@@ -219,4 +223,57 @@ fn the_filters_work_through_the_traits() {
     let builder = builder();
     let classic = || builder.build::<BloomFilter<u64>>(100).unwrap();
     use_traits(classic(), classic());
+}
+
+#[test]
+fn a_shared_atomic_filter_works_through_the_traits() {
+    fn insert_and_find<F: Insert<u64> + Membership<u64>>(mut filter: F) {
+        filter.insert(&1);
+        assert!(filter.contains(&1));
+    }
+    let filter: AtomicBloomFilter<u64> = builder().build(100).unwrap();
+    insert_and_find(&filter);
+    assert!(filter.contains(&1));
+}
+
+#[test]
+fn threads_can_share_an_atomic_filter() {
+    let builder = builder();
+    let shared: AtomicBloomFilter<u64> = builder.build(40_000).unwrap();
+    thread::scope(|scope| {
+        for t in 0..4u64 {
+            let shared = &shared;
+            scope.spawn(move || {
+                for key in t * 10_000..(t + 1) * 10_000 {
+                    shared.insert(&key);
+                    assert!(shared.contains(&key));
+                }
+            });
+        }
+    });
+    // No bit is lost: the result is the same as with one thread.
+    let mut sequential: BloomFilter<u64> = builder.build(40_000).unwrap();
+    sequential.extend(0..40_000u64);
+    assert_eq!(shared.snapshot(), sequential);
+}
+
+#[test]
+fn a_shared_union_adds_the_keys() {
+    let builder = builder();
+    let first: AtomicBloomFilter<u64> = builder.build(1_000).unwrap();
+    let second: AtomicBloomFilter<u64> = builder.build(1_000).unwrap();
+    first.insert(&1);
+    second.insert(&2);
+    first.union_shared(&second).unwrap();
+    assert!(first.contains(&1) && first.contains(&2));
+}
+
+#[test]
+fn classic_and_atomic_filters_convert_into_each_other() {
+    let mut classic: BloomFilter<u64> = builder().build(1_000).unwrap();
+    classic.extend(0..500u64);
+    let atomic = AtomicBloomFilter::from(classic.clone());
+    assert_eq!(atomic.snapshot(), classic);
+    assert_eq!(BloomFilter::from(atomic.clone()), classic);
+    assert_eq!(atomic.into_bloom_filter(), classic);
 }

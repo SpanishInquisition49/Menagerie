@@ -9,6 +9,7 @@ inserted looks present), but never a false negative.
 | Filter | Use it when | Cost |
 |---|---|---|
 | [`BloomFilter`](bloom::BloomFilter) | the default choice | about 9.6 bits per key at 1% |
+| [`AtomicBloomFilter`](atomic::AtomicBloomFilter) | several threads insert and query at once | same as the Bloom filter |
 
 # Building a filter
 

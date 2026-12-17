@@ -12,6 +12,7 @@ documented with its algorithms and complexities.
 | Treap         | `Treap<T, P, O>`        | ready   |
 | Random treap  | `RandomTreap<T>`        | ready   |
 | Bloom filter  | `BloomFilter<T>`        | ready   |
+| Atomic Bloom filter | `AtomicBloomFilter<T>` | ready |
 | Skip list     |                         | planned |
 | Ternary search tree |                   | planned |
 | Patricia trie |                         | planned |
@@ -60,6 +61,7 @@ take any `BuildHasher` and draw a random seed by default: combine only
 filters built by the same builder, or with the same seed.
 
 - `BloomFilter<T>`: the classic filter.
+- `AtomicBloomFilter<T>`: insertions through a shared reference, for threads.
 
 ## Usage
 

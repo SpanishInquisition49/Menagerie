@@ -3,6 +3,8 @@
 #[macro_use]
 mod macros;
 
+/// Bloom filter that threads can share.
+pub mod atomic;
 /// Classic Bloom filter.
 pub mod bloom;
 /// Errors of the filters.

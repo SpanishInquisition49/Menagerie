@@ -8,6 +8,7 @@ use std::{
 use sealed::sealed;
 
 use crate::filters::{
+    atomic::AtomicBloomFilter,
     error::FilterError,
     filterbuilder::FilterBuilder,
     hash::DefaultBuildHasher,
@@ -231,5 +232,11 @@ impl<'a, T: Hash, S: BuildHasher> Extend<&'a T> for BloomFilter<T, S> {
         for item in iter {
             self.insert(item);
         }
+    }
+}
+
+impl<T, S: BuildHasher> From<AtomicBloomFilter<T, S>> for BloomFilter<T, S> {
+    fn from(value: AtomicBloomFilter<T, S>) -> Self {
+        value.into_bloom_filter()
     }
 }
