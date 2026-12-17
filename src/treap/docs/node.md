@@ -15,38 +15,23 @@ With random priorities the expected depth is `O(log n)`, so every operation
 that walks one path takes `O(log n)` expected time. With priorities chosen by
 the caller the tree can be a single path, of depth `n`.
 
-# Recursion
+# No recursion
 
-`insert` and `remove` are still recursive, so on a very deep tree they can
-overflow the stack. Every other operation uses a loop: `split_off`, `join`,
-`clone`, `get`, `first`, `last`, the iterators and the deallocation.
+With priorities chosen by the caller a path can be as long as the tree, so
+every operation, deallocation included, uses a loop and cannot overflow the
+stack.
 
 # Insertion
 
-The new node is attached as a leaf in its binary search tree position, then
-rotated up while it is above its parent. The rotations swap the contents of
-the two nodes, so the link of the parent never needs updating. A duplicate key
-is found on the way down, before any change, and the tree is left untouched.
+A duplicate key is searched first, so the tree is left untouched if there is
+one. Then the loop goes down while the current node stays above the new one.
+The subtree found there is split at the new key, and the two parts become the
+children of the new node.
 
 # Removal
 
-The node with the key is rotated down, each time lifting the child that is
-above the other, until it is a leaf; then the leaf is detached from its link.
-
-# Rotations
-
-```text
-      y      rotate right      x
-     / \    ------------->    / \
-    x   C                    A   y
-   / \      <-------------      / \
-  A   B       rotate left      B   C
-```
-
-The contents of the root and of the child are swapped, so after a right
-rotation the root holds `x` and the old root `y` is its right child. A left
-rotation is the mirror image. Rotating without the child that must go up is a
-bug, and panics.
+The loop goes down to the node with the key, which is replaced by the join of
+its two children.
 
 # Split
 
@@ -65,7 +50,7 @@ heap order are kept without comparing priorities.
 
 `try_join` checks once that the greatest key of `t1` is smaller than the
 smallest key of `t2`, then calls `join`, which assumes it. If the check fails,
-both trees are dropped.
+both trees are dropped through `IntoIter`.
 
 `join` builds the result from the top. The root that is above the other goes
 in the empty link of the result, and the merge continues with its right

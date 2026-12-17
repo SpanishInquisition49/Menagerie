@@ -35,6 +35,9 @@ the order of the insertions.
 | `join`             | `O(log n)`                        |
 | `iter` (whole set) | `O(n)`                            |
 
+No operation recurses, deallocation included, so a `Treap` with
+caller-chosen priorities can be arbitrarily deep.
+
 Lookups take any borrowed form of the key, as in the standard collections: a
 treap of `String` can be searched with a `&str`.
 

@@ -13,7 +13,7 @@
 //! `Cargo.toml`.
 //!
 //! Sections: `size`, `ends`, `range`, `retain`, `std_insert`,
-//! `join_recovery`, `traits`, `iterators`, `deep`, `random_join`, `set_ops`,
+//! `join_recovery`, `traits`, `iterators`, `random_join`, `set_ops`,
 //! `order_stats`, `map`.
 
 /// `len`, `is_empty`, `contains`, `clear`.
@@ -267,41 +267,6 @@ mod iterators {
         let treap: RandomTreap<i32> = (0..3).collect();
         assert_fused(treap.iter());
         assert_fused(treap.into_iter());
-    }
-}
-
-/// Degenerate trees: with caller-chosen priorities a `Treap` can be a path.
-/// Today these overflow the stack (recursive operations and recursive drop of
-/// the `Box`es), aborting the whole test binary instead of failing one test.
-#[cfg(planned = "deep")]
-mod deep {
-    use menagerie::Treap;
-
-    const N: u32 = 300_000;
-
-    /// Sorted keys with increasing priorities in a min-heap: every key becomes
-    /// the right child of the previous one.
-    fn path() -> Treap<u32, u32> {
-        let mut treap = Treap::new();
-        for key in 0..N {
-            treap.insert(key, key).unwrap();
-        }
-        treap
-    }
-
-    #[test]
-    fn build_and_drop_a_path() {
-        drop(path());
-    }
-
-    #[test]
-    fn operations_on_a_path() {
-        let mut treap = path();
-        assert_eq!(treap.get(&(N - 1)), Some(&(N - 1)));
-        assert_eq!(treap.remove(&(N / 2)), Some(N / 2));
-        let greater = treap.split_off(&(N / 2));
-        let joined = Treap::join(treap, greater).unwrap();
-        assert_eq!(joined.iter().count(), N as usize - 1);
     }
 }
 

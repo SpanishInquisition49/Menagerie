@@ -65,14 +65,7 @@ where
     /// [`TreapError::DuplicateKey`] if `key` is already in the treap, even
     /// with a different priority. The treap is then left unchanged.
     pub fn insert(&mut self, key: T, priority: P) -> Result<(), TreapError> {
-        let node = TreapNode::new(key, priority);
-        match &mut self.root {
-            Some(root) => root.insert(node, self.order),
-            None => {
-                self.root = Some(Box::new(node));
-                Ok(())
-            }
-        }
+        TreapNode::insert(&mut self.root, TreapNode::new(key, priority), self.order)
     }
 
     /// Removes and returns the key equal to `key`, if present.

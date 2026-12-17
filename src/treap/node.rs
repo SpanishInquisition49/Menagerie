@@ -3,7 +3,6 @@
 use std::borrow::Borrow;
 use std::fmt::{self, Debug};
 use std::iter;
-use std::mem::{swap, take};
 
 use super::error::TreapError;
 use super::order::Order;
@@ -149,82 +148,57 @@ where
         }
     }
 
-    /// Insert `node` in this subtree, or fail if its key is there.
-    pub fn insert<O: Order>(&mut self, node: TreapNode<T, P>, order: O) -> Result<(), TreapError> {
-        if self.key == node.key {
-            drop(node);
+    /// Insert `node` behind `link`, or fail if its key is already there.
+    pub fn insert<O: Order>(
+        link: &mut Link<T, P>,
+        mut node: Self,
+        order: O,
+    ) -> Result<(), TreapError> {
+        let mut link = link;
+        // Go down while the current node stays above the new one.
+        while link
+            .as_ref()
+            .is_some_and(|n| !order.is_above(&node.priority, &n.priority))
+        {
+            let n = link.as_mut().expect("checked by the condition");
+            if node.key == n.key {
+                return Err(TreapError::DuplicateKey);
+            }
+            link = if node.key < n.key {
+                &mut n.left
+            } else {
+                &mut n.right
+            };
+        }
+        // The key can also be further down: check before changing anything.
+        if link.as_ref().is_some_and(|n| n.get(&node.key).is_some()) {
             return Err(TreapError::DuplicateKey);
         }
-        if self.key > node.key {
-            match &mut self.left {
-                Some(sx) => {
-                    sx.insert(node, order)?;
-                }
-                None => {
-                    let leaf = Box::new(node);
-                    self.left = Some(leaf);
-                }
-            }
-            if self
-                .left
-                .as_ref()
-                .is_some_and(|l| order.is_above(&l.priority, &self.priority))
-            {
-                self.rotate_right();
-            }
-        } else {
-            match &mut self.right {
-                Some(dx) => {
-                    dx.insert(node, order)?;
-                }
-                None => {
-                    let leaf = Box::new(node);
-                    self.right = Some(leaf);
-                }
-            }
-            if self
-                .right
-                .as_ref()
-                .is_some_and(|r| order.is_above(&r.priority, &self.priority))
-            {
-                self.rotate_left();
-            }
-        }
+        // The rest of the subtree is split around the new node.
+        (node.left, node.right) = Self::split_off(link.take(), &node.key);
+        *link = Some(Box::new(node));
         Ok(())
     }
 
-    /// Remove and return the key equal to `key`, if present.
-    pub fn remove<Q, O>(node: &mut Link<T, P>, key: &Q, order: O) -> Option<T>
+    /// Remove the key equal to `key` and return it.
+    pub fn remove<Q, O>(link: &mut Link<T, P>, key: &Q, order: O) -> Option<T>
     where
         T: Borrow<Q>,
         Q: Ord + ?Sized,
         O: Order,
     {
-        let n = node.as_mut()?;
-        let here = n.key.borrow();
-        match (&n.left, &n.right) {
-            (None, None) if here == key => take(node).map(|n| n.key),
-            (Some(l), Some(r)) if here == key => {
-                if order.is_above(&l.priority, &r.priority) {
-                    n.rotate_right();
-                    TreapNode::remove(&mut n.right, key, order)
-                } else {
-                    n.rotate_left();
-                    TreapNode::remove(&mut n.left, key, order)
-                }
-            }
-            (Some(_), None) if here == key => {
-                n.rotate_right();
-                TreapNode::remove(&mut n.right, key, order)
-            }
-            (None, Some(_)) if here == key => {
-                n.rotate_left();
-                TreapNode::remove(&mut n.left, key, order)
-            }
-            (Some(_), _) if here > key => TreapNode::remove(&mut n.left, key, order),
-            (_, Some(_)) if here < key => TreapNode::remove(&mut n.right, key, order),
-            (_, _) => None,
+        let mut link = link;
+        while link.as_ref().is_some_and(|n| n.key.borrow() != key) {
+            let n = link.as_mut().expect("checked by the condition");
+            link = if key < n.key.borrow() {
+                &mut n.left
+            } else {
+                &mut n.right
+            };
         }
+        let node = *link.take()?;
+        *link = Self::join(node.left, node.right, order);
+        Some(node.key)
     }
 
     /// Split into the keys smaller than `key` and the others.
@@ -254,10 +228,15 @@ where
         t2: Link<T, P>,
         order: O,
     ) -> Result<Link<T, P>, TreapError> {
-        Ok(match (&t1, &t2) {
-            (Some(t1), Some(t2)) if t1.last() >= t2.first() => Err(TreapError::UnjoinableTreaps)?,
-            (_, _) => TreapNode::join(t1, t2, order),
-        })
+        match (&t1, &t2) {
+            (Some(a), Some(b)) if a.last() >= b.first() => {
+                // Dropping the links directly would recurse.
+                drop(IntoIter::new(t1));
+                drop(IntoIter::new(t2));
+                Err(TreapError::UnjoinableTreaps)
+            }
+            _ => Ok(Self::join(t1, t2, order)),
+        }
     }
 
     /// Join two subtrees, assuming their keys are in order.
@@ -320,25 +299,6 @@ where
             node = right;
         }
         &node.key
-    }
-
-    /// The left child becomes the root.
-    fn rotate_right(&mut self) {
-        let mut x = self.left.take().expect("Rotate right without a left child");
-        self.left = x.right.take();
-        swap(self, &mut *x);
-        self.right = Some(x);
-    }
-
-    /// The right child becomes the root.
-    fn rotate_left(&mut self) {
-        let mut y = self
-            .right
-            .take()
-            .expect("Rotate left without a right child");
-        self.right = y.left.take();
-        swap(self, &mut *y);
-        self.left = Some(y);
     }
 }
 

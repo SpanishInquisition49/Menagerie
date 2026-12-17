@@ -123,14 +123,7 @@ where
     P: Ord,
     O: Order,
 {
-    let node = TreapNode::new(key, priority);
-    match link {
-        Some(root) => root.insert(node, order),
-        None => {
-            *link = Some(Box::new(node));
-            Ok(())
-        }
-    }
+    TreapNode::insert(link, TreapNode::new(key, priority), order)
 }
 
 /// Build a treap from `(key, priority)` pairs, inserted in the given order.
