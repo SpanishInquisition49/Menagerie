@@ -9,14 +9,14 @@ depth of the tree is `O(log n)`.
 The module provides:
 - [`Treap`]: the generic treap, with keys, priorities and heap order chosen
   by the caller, and its iterators [`Iter`] and [`IntoIter`];
-- [`RandomTreap`]: a wrapper that draws random priorities; its iterators
-  are in the [`random`] submodule;
+- `RandomTreap`: a wrapper that draws random priorities; its iterators
+  are in the `random` submodule (feature `random-treap`);
 - the heap orders [`MinHeap`] and [`MaxHeap`], through the [`Order`] trait;
 - [`TreapError`]: the errors returned by the treap operations.
 
 # Layout
 
 - `generic`, `order`, `error`: the public items above, re-exported here;
-- [`random`]: [`RandomTreap`] and its iterators;
+- `random`: `RandomTreap` and its iterators (feature `random-treap`);
 - `node` (private): the nodes and the algorithms shared by every
   treap.

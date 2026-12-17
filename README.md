@@ -3,7 +3,7 @@
 A collection of data structures in safe Rust, classic and randomized, each
 documented with its algorithms and complexities.
 
-> **Status:** early development (`0.1`). The API may still change.
+> **Status:** early development (`0.2`). The API may still change.
 
 ## Data structures
 
@@ -67,11 +67,22 @@ filters built by the same builder, or with the same seed.
 - `BlockedBloomFilter<T>`: all the bits of a key in one cache line.
 - `SpectralBloomFilter<T, C>`: counters instead of bits, to count and remove keys.
 
+## Features
+
+Nothing is enabled by default.
+
+| Feature        | Enables                                   |
+| -------------- | ----------------------------------------- |
+| `treap`        | `Treap`                                   |
+| `random-treap` | `RandomTreap` (and `treap`)               |
+| `bloom`        | classic, blocked and atomic Bloom filters |
+| `spectral`     | the counting filter (and `bloom`)         |
+
 ## Usage
 
 ```toml
 [dependencies]
-menagerie = "0.1"
+menagerie = { version = "0.2", features = ["random-treap"] }
 ```
 
 ```rust

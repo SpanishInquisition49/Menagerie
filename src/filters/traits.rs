@@ -1,5 +1,6 @@
 use std::{borrow::Borrow, hash::Hash};
 
+#[cfg(feature = "spectral")]
 use num_traits::{PrimInt, Unsigned};
 use sealed::sealed;
 
@@ -29,6 +30,7 @@ pub trait Membership<T> {
     fn contains_hash(&self, hash: u64) -> bool;
 }
 
+#[cfg(feature = "spectral")]
 /// Filters that estimate how many times a key was inserted.
 pub trait Countable<T> {
     /// The type of the counts.
@@ -43,6 +45,7 @@ pub trait Countable<T> {
     fn count_hash(&self, hash: u64) -> Self::Count;
 }
 
+#[cfg(feature = "spectral")]
 /// Filters that can remove keys.
 pub trait Removable<T>: Countable<T> {
     /// Removes one occurrence of `key`; `false` if it is absent.

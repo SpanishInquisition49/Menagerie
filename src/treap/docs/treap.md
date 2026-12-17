@@ -3,13 +3,11 @@ A treap with keys of type `T`, priorities of type `P` and heap order `O`.
 The keys are kept in binary search tree order and the priorities in heap
 order, so the shape of the tree depends only on the keys and the
 priorities, not on the order of the insertions. With random priorities the
-expected depth is `O(log n)`; see [`RandomTreap`] for a treap that draws
+expected depth is `O(log n)`; see `RandomTreap` (feature `random-treap`) for a treap that draws
 them itself.
 
 `O` defaults to [`MinHeap`], so `Treap<T, P>` is `Treap<T, P, MinHeap>`.
 Duplicate keys are not supported.
-
-[`RandomTreap`]: super::RandomTreap
 
 # Examples
 

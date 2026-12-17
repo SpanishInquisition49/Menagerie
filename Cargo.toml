@@ -1,6 +1,6 @@
 [package]
 name = "menagerie"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 authors = ["Gabriele Scannagatti (SpanishInquisition49)"]
@@ -18,14 +18,44 @@ keywords = [
 ]
 categories = ["data-structures", "algorithms"]
 
+[features]
+default = []
+# The generic treap, with priorities chosen by the caller.
+treap = []
+# The treap with random priorities.
+random-treap = ["treap", "dep:rand"]
+# Classic, blocked and atomic Bloom filters.
+bloom = ["dep:sealed", "dep:siphasher", "dep:rand"]
+# Counting filter that supports removal.
+spectral = ["bloom", "dep:num-traits"]
+
 [dependencies]
-num-traits = "0.2.19"
-rand = "0.10.3"
-sealed = "0.7.0"
-siphasher = "1.0.5"
+num-traits = { version = "0.2.19", optional = true }
+rand = { version = "0.10.3", optional = true }
+sealed = { version = "0.7.0", optional = true }
+siphasher = { version = "1.0.5", optional = true }
+
+[package.metadata.docs.rs]
+all-features = true
+
+[[test]]
+name = "treap"
+required-features = ["random-treap"]
+
+[[test]]
+name = "deep"
+required-features = ["treap"]
+
+[[test]]
+name = "filters"
+required-features = ["bloom"]
+
+[[test]]
+name = "planned"
+required-features = ["random-treap"]
 
 [lints.rust]
 # `tests/planned.rs`: one value per planned feature, see the file header.
 unexpected_cfgs = { level = "warn", check-cfg = [
-    'cfg(planned, values("size", "ends", "range", "retain", "std_insert", "join_recovery", "traits", "iterators", "set_ops", "order_stats", "map"))',
+  'cfg(planned, values("size", "ends", "range", "retain", "std_insert", "join_recovery", "traits", "iterators", "set_ops", "order_stats", "map"))',
 ] }

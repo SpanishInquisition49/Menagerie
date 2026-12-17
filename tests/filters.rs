@@ -282,6 +282,7 @@ fn classic_and_atomic_filters_convert_into_each_other() {
     assert_eq!(atomic.into_bloom_filter(), classic);
 }
 
+#[cfg(feature = "spectral")]
 mod spectral {
     use super::*;
     use menagerie::filters::{

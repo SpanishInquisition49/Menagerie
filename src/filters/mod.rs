@@ -16,6 +16,7 @@ pub mod filterbuilder;
 mod hash;
 mod indexer;
 /// Counting filter that supports removal.
+#[cfg(feature = "spectral")]
 pub mod spectral;
 mod stats;
 /// Traits shared by the filters.

@@ -181,6 +181,7 @@ pub struct IntoIter<T, P> {
 
 impl<T, P> IntoIter<T, P> {
     /// The pairs not returned yet, by reference, without consuming them.
+    #[cfg(feature = "random-treap")]
     pub(crate) fn remaining(&self) -> impl Iterator<Item = (&T, &P)> + Clone + '_ {
         self.inner.remaining()
     }
